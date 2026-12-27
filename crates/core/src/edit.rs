@@ -79,12 +79,12 @@ impl TextBox {
     fn clean_line(s: &str) -> String {
         s.trim_end_matches(['\r', '\n']).replace("\r\n", " ").chars().map(|c| if c.is_control() { ' ' } else { c }).collect()
     }
-    /// Update the inline input-method composition. An empty string clears it.
-    pub fn set_preedit(&mut self, s: &str, cursor: usize) {
+    /// Update the inline composition and report whether it removed selected text.
+    pub fn set_preedit(&mut self, s: &str, cursor: usize) -> bool {
         let clean = Self::clean_line(s);
         if clean.is_empty() {
             self.preedit = None;
-            return;
+            return false;
         }
         let (a, b) = self.selection();
         if a != b {
@@ -92,6 +92,7 @@ impl TextBox {
         }
         let n = clean.chars().count();
         self.preedit = Some(Preedit { text: clean, cursor: cursor.min(n) });
+        a != b
     }
     /// Commit composed text from an input method and end the composition.
     pub fn commit_preedit(&mut self, s: &str) {
@@ -219,7 +220,7 @@ mod tests {
     fn ime_composition_and_commit() {
         let mut t = TextBox::new("明天看牙");
         t.place(2, false);
-        t.set_preedit("xia'wu", 6);
+        assert!(!t.set_preedit("xia'wu", 6));
         assert!(t.composing());
         assert_eq!(t.text, "明天看牙");
         assert_eq!(t.display_text(), "明天xia'wu看牙");
@@ -237,14 +238,15 @@ mod tests {
     fn ime_replaces_selection_and_clears_on_cancel() {
         let mut t = TextBox::new("hello world");
         t.go(Move::WordLeft, true);
-        t.set_preedit("shi'jie", 3);
+        assert!(t.set_preedit("shi'jie", 3));
         assert_eq!(t.text, "hello ");
         assert_eq!(t.display_text(), "hello shi'jie");
         assert_eq!(t.display_caret(), 9);
+        assert!(!t.set_preedit("世界", 2));
         t.end_preedit();
         assert!(!t.composing());
         assert_eq!(t.display_text(), "hello ");
-        t.set_preedit("", 0);
+        assert!(!t.set_preedit("", 0));
         assert!(!t.composing());
     }
 }

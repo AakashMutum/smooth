@@ -732,7 +732,9 @@ impl App {
         self.show_focus(None);
         match ime {
             win::Ime::Preedit(s, cursor) => {
-                self.st.drafts.entry(f).or_default().set_preedit(&s, cursor);
+                if self.st.drafts.entry(f).or_default().set_preedit(&s, cursor) {
+                    self.edited(f);
+                }
                 self.dirty |= topic::EDIT;
             }
             win::Ime::Commit(s) => {
