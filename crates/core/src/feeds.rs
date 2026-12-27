@@ -96,6 +96,12 @@ pub fn weather(json: &str) -> Option<Weather> {
     })
 }
 
+/// A username, @mention or pasted GitHub profile address.
+pub fn github_user(text: &str) -> &str {
+    let path = text.split_once(['?', '#']).map_or(text, |(path, _)| path);
+    path.trim_end_matches('/').rsplit(['/', '@']).next().unwrap_or("")
+}
+
 /// The public contributions calendar of a GitHub profile: `(date, level 0-4, count)`, oldest first.
 pub fn contributions(html: &str) -> Vec<(Date, u8, u32)> {
     let attr = |tag: &str, k: &str| -> Option<String> {
@@ -157,6 +163,12 @@ mod tests {
         .unwrap();
         assert_eq!((w.sky, w.hours.len(), w.hours[0].0, w.days[0].3), (Sky::Rain, 2, 11, Sky::Storm));
         assert!(weather("{}").is_none());
+    }
+    #[test]
+    fn reads_github_user() {
+        for input in ["ada", "@ada", "https://github.com/ada/", "https://github.com/ada?tab=repositories", "https://github.com/ada/#readme", "https://github.com/ada?tab=repositories&q=org/repo"] {
+            assert_eq!(github_user(input), "ada", "{input}");
+        }
     }
     #[test]
     fn reads_contributions() {
