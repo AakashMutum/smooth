@@ -544,14 +544,15 @@ fn bare(word: &str) -> &str {
         end
     }
 }
-/// The wide letters and signs of a Chinese or Japanese keyboard as ordinary ones, and the digits and signs of an Arabic or
-/// Persian one.
+/// Read full-width characters, local digits and Arabic punctuation as their ASCII equivalents.
 pub(crate) fn narrow(text: &str) -> String {
     let one = |c: char| match c {
         '\u{ff01}'..='\u{ff5e}' => char::from_u32(c as u32 - 0xfee0).unwrap_or(c),
         '\u{3000}' => ' ',
         '\u{660}'..='\u{669}' | '\u{6f0}'..='\u{6f9}' => (b'0' + (c as u32 & 15) as u8) as char,
         '\u{66b}' => '.',
+        '०'..='९' => (b'0' + (c as u32 - '०' as u32) as u8) as char,
+        '০'..='৯' => (b'0' + (c as u32 - '০' as u32) as u8) as char,
         '،' => ',',
         '؛' => ';',
         c => c,
@@ -1290,6 +1291,9 @@ mod tests {
             assert_eq!(length(&some(), s).unwrap_or(0), v, "{s}");
         }
         for (s, v) in [
+            ("timer १5m", 900),
+            ("टाइमर १५ मिनट", 900),
+            ("টাইমার ১৫ মিনিট", 900),
             ("timer .5h", 1800),
             ("Timer 10 Minuten", 600),
             ("таймер 1 минуту", 60),
